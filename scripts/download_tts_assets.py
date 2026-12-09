@@ -66,11 +66,16 @@ def main() -> None:
         print("=== 2/4 Downloading chinese-hubert-base ===", flush=True)
         download_hf_subpath(client, "lj1995/GPT-SoVITS", "chinese-hubert-base", PRETRAINED_DIR)
 
-        print("=== 3/4 Downloading sv/pretrained_eres2netv2w24s4ep4.ckpt ===", flush=True)
+        print("=== 3/4 Downloading sv/pretrained_eres2netv2w24s4ep4.ckpt & fast_langdetect ===", flush=True)
         download_file(
             client,
             "https://huggingface.co/lj1995/GPT-SoVITS/resolve/main/sv/pretrained_eres2netv2w24s4ep4.ckpt",
             PRETRAINED_DIR / "sv" / "pretrained_eres2netv2w24s4ep4.ckpt",
+        )
+        download_file(
+            client,
+            "https://dl.fbaipublicfiles.com/fasttext/supervised-models/lid.176.bin",
+            PRETRAINED_DIR / "fast_langdetect" / "lid.176.bin",
         )
 
         # 2. G2PWModel

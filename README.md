@@ -16,7 +16,27 @@
                               └── 本機 GPT-SoVITS v2ProPlus (:9885)
 ```
 
-## 快速啟動
+## 第一次 Clone 後一鍵安裝
+
+事前只需先安裝 [Python 3.12](https://www.python.org/)、[Node.js](https://nodejs.org/) 與 [Ollama](https://ollama.com/download)，接著在專案根目錄執行：
+
+```powershell
+# 基本安裝（自動拉取 Ollama qwen3.5:9b + bge-m3、安裝前後端套件、建立 RAG 索引）
+.\scripts\setup.ps1
+
+# 若本機有 NVIDIA GPU 並要一併安裝本機 GPT-SoVITS v2ProPlus 語音環境：
+.\scripts\setup.ps1 -WithTTS
+```
+
+> **不想重新下載 Ollama 模型？** 若同組電腦已有下載好的模型，直接把 `C:\Users\User\.ollama\models` 複製到目標電腦同路徑，並用 `.\scripts\setup.ps1 -SkipOllamaPull` 即可略過下載。
+
+## 放入私有媒體與語音檔（不進 Git）
+
+1. **3D 角色模型（`.vrm`）**：放入 `web/public/avatar/avatar.vrm`（啟動自動載入），或打開網頁後直接把 `.vrm` 拖曳進視窗。
+2. **背景介紹影片（`.mp4`）**：放入 `web/public/backgrounds/lab_intro.mp4`（可在 `web/public/scenes.json` 新增更多場景）。
+3. **專屬語音權重包（選用）**：將 `avatar_voice_epoch8/` 放到專案根目錄（或上一層目錄共用）。若未放語音包，系統仍可完整運行 3D VRM、RAG 問答與自動背景影片切換。
+
+## 啟動系統
 
 ```powershell
 .\scripts\start_all.ps1
@@ -24,16 +44,6 @@
 
 啟動後打開瀏覽器前往：**http://127.0.0.1:5173/**
 
-## 放入本機媒體檔案（不進 Git）
+## 更新知識庫
 
-- **3D 角色模型**：放入 `web/public/avatar/avatar.vrm`（或直接拖曳 `.vrm` 進網頁視窗）。
-- **自動切換背景影片**：放入 `web/public/backgrounds/lab_intro.mp4` 等檔案，並在 `web/public/scenes.json` 設定對應主題。
-- **知識庫文件**：放進 `knowledge/` 後在網頁右上角「設定 → 重新索引」或執行 `.\scripts\ingest_knowledge.ps1`。
-
-## 搬移至新電腦安裝步驟
-
-1. 複製 `.env.example` 為 `.env`，設定 `VOICE_BUNDLE_DIR`。
-2. 安裝前端依賴：`cd web && npm install`
-3. 安裝後端依賴：`python -m venv .venv && .\.venv\Scripts\pip install -r requirements.txt`
-4. 準備 GPT-SoVITS v2ProPlus 環境與預訓練權重（見 `requirements_tts.txt` 與 `scripts/download_tts_assets.py`）。
-5. 在 Ollama 拉取模型：`ollama pull qwen3.5:9b` 與 `ollama pull bge-m3`。
+將 `.docx` / `.md` / `.txt` / `.pdf` 放進 `knowledge/`（內建已含 `專題問答.docx` 與 `碩士問答.docx` 共 143 組問答），在網頁右上角點 **「設定 → 重新索引」** 或執行 `.\scripts\ingest_knowledge.ps1` 即可即時生效。

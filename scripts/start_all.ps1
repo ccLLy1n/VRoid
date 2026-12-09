@@ -17,8 +17,23 @@ if (-not $ollamaUp) {
     Write-Host "[1/5] Ollama is already running." -ForegroundColor Green
 }
 
-Write-Host "[2/5] Launching GPT-SoVITS v2ProPlus backend (:9885)..." -ForegroundColor Cyan
-Start-Process powershell -ArgumentList "-NoExit", "-ExecutionPolicy", "Bypass", "-File", (Join-Path $Root "scripts\start_tts_backend.ps1")
+. (Join-Path $PSScriptRoot "_common.ps1")
+
+$hasTtsBackend = $true
+try {
+    $null = Resolve-ProjectAsset -ProjectRoot $Root -RelativePath ".venv_tts\Scripts\python.exe"
+    $null = Resolve-ProjectAsset -ProjectRoot $Root -RelativePath "GPT-SoVITS"
+    $null = Resolve-ProjectAsset -ProjectRoot $Root -RelativePath "avatar_voice_epoch8\serve_voice.py"
+} catch {
+    $hasTtsBackend = $false
+}
+
+if ($hasTtsBackend) {
+    Write-Host "[2/5] Launching GPT-SoVITS v2ProPlus backend (:9885)..." -ForegroundColor Cyan
+    Start-Process powershell -ArgumentList "-NoExit", "-ExecutionPolicy", "Bypass", "-File", (Join-Path $Root "scripts\start_tts_backend.ps1")
+} else {
+    Write-Host "[2/5] GPT-SoVITS backend not installed yet (skipping :9885; chat + RAG + 3D VRM still work)." -ForegroundColor Yellow
+}
 
 Write-Host "[3/5] Launching OpenAI TTS Wrapper (:8001)..." -ForegroundColor Cyan
 Start-Process powershell -ArgumentList "-NoExit", "-ExecutionPolicy", "Bypass", "-File", (Join-Path $Root "scripts\start_tts_wrapper.ps1")
