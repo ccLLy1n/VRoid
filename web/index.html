@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VFINAL — 地端 3D 虛擬人導覽舞台</title>
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <!-- Layer 0: Dynamic Auto-Switching Background Stage -->
+    <div id="bg-stage" aria-hidden="true"></div>
+    <div class="stage-vignette" aria-hidden="true"></div>
+
+    <!-- Layer 1: Transparent 3D VRM Character Canvas -->
+    <canvas id="vrm-canvas"></canvas>
+
+    <!-- Initial / No-VRM Load Prompt -->
+    <div id="vrm-empty-card" class="vrm-empty-card">
+      <div class="vrm-empty-title">尚未載入 VRM 角色模型</div>
+      <p class="vrm-empty-desc">
+        直接把你的 <code>.vrm</code> 檔案拖曳到視窗內，或點下方按鈕選擇檔案；<br />
+        也可以放入 <code>web/public/avatar/avatar.vrm</code> 讓系統啟動時自動載入。
+      </p>
+      <button id="btn-pick-vrm-hero" class="btn-primary" type="button">選擇 .vrm 模型檔</button>
+    </div>
+
+    <!-- Drag & Drop Overlay -->
+    <div id="drop-overlay" class="drop-overlay hidden">
+      <div class="drop-overlay-inner">放開滑鼠即可載入 VRM 角色模型</div>
+    </div>
+
+    <!-- Top HUD: Subtle Scene Pill + Minimal Utility Controls -->
+    <header class="top-hud">
+      <div class="scene-pill" title="AI 會依對話主題自動切換背景">
+        <span class="scene-dot"></span>
+        <span id="scene-label">場景：預設主舞台</span>
+      </div>
+
+      <div class="hud-actions">
+        <button id="btn-history" class="icon-btn" type="button" title="展開／收合對話紀錄">
+          紀錄
+        </button>
+        <button id="btn-settings" class="icon-btn" type="button" title="設定與模型載入">
+          設定
+        </button>
+      </div>
+    </header>
+
+    <!-- Minimal Settings Popover -->
+    <aside id="settings-popover" class="settings-popover hidden" aria-label="舞台設定">
+      <div class="setting-row">
+        <span>VRM 角色模型</span>
+        <button id="btn-pick-vrm" class="btn-chip" type="button">更換 .vrm</button>
+      </div>
+      <div class="setting-row">
+        <span>專屬語音音色</span>
+        <div class="voice-toggle">
+          <button class="btn-chip voice-opt active" data-voice="B" type="button">Profile B</button>
+          <button class="btn-chip voice-opt" data-voice="D" type="button">Profile D</button>
+        </div>
+      </div>
+      <div class="setting-row">
+        <span>角色鏡頭視角</span>
+        <button id="btn-reset-cam" class="btn-chip" type="button">重設視角</button>
+      </div>
+      <div class="setting-row">
+        <span>地端 RAG 知識庫</span>
+        <button id="btn-reload-rag" class="btn-chip" type="button">重新索引</button>
+      </div>
+      <div class="setting-row">
+        <span>對話記憶</span>
+        <button id="btn-clear-chat" class="btn-chip btn-danger" type="button">清除對話</button>
+      </div>
+      <div id="settings-status" class="settings-status"></div>
+    </aside>
+
+    <!-- Collapsible Chat History Drawer -->
+    <aside id="history-drawer" class="history-drawer hidden" aria-label="對話紀錄">
+      <div class="drawer-header">
+        <span>對話紀錄</span>
+        <button id="btn-close-history" class="btn-chip" type="button">關閉</button>
+      </div>
+      <div id="history-list" class="history-list"></div>
+    </aside>
+
+    <!-- Layer 2: Character Head-Anchored Speech Bubble -->
+    <div id="avatar-bubble" class="avatar-bubble hidden" role="status" aria-live="polite">
+      <div class="bubble-header">
+        <span class="bubble-speaker">虛擬導覽員</span>
+        <span id="speaking-wave" class="speaking-wave hidden" aria-hidden="true">
+          <i></i><i></i><i></i><i></i>
+        </span>
+      </div>
+      <div id="bubble-text" class="bubble-text"></div>
+      <div class="bubble-tail"></div>
+    </div>
+
+    <!-- Layer 3: Fixed Bottom User Input Box -->
+    <section id="user-dock" class="user-dock" aria-label="使用者對話輸入框">
+      <form id="chat-form" class="chat-form">
+        <input
+          id="chat-input"
+          class="chat-input"
+          type="text"
+          autocomplete="off"
+          placeholder="輸入你想問的問題（例如：請介紹一下實驗室...）"
+        />
+        <button id="btn-send" class="btn-send" type="submit">送出</button>
+        <button id="btn-stop" class="btn-stop hidden" type="button">停止</button>
+      </form>
+    </section>
+
+    <input id="vrm-file-input" type="file" accept=".vrm" class="hidden" />
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

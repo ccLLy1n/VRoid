@@ -1,0 +1,31 @@
+{
+  "defaultScene": "default",
+  "scenes": [
+    {
+      "id": "default",
+      "name": "預設主舞台",
+      "type": "gradient",
+      "fallbackGradient": "radial-gradient(circle at 50% 35%, #1e293b 0%, #0f172a 55%, #020617 100%)",
+      "description": "一般日常閒聊、打招呼、開玩笑或與實驗室介紹無關的話題時使用",
+      "keywords": ["你好", "哈囉", "早安", "晚安", "謝謝", "主畫面", "預設"]
+    },
+    {
+      "id": "lab_intro",
+      "name": "實驗室介紹影片",
+      "type": "video",
+      "src": "/backgrounds/lab_intro.mp4",
+      "fallbackGradient": "linear-gradient(135deg, #0b192c 0%, #134e4a 52%, #0f172a 100%)",
+      "description": "介紹郭景明教授實驗室、研究方向、影像處理、生成式 AI、加入條件、專題、實驗室位置（EE-602-2 / TR-1009）、環境、GPU 資源、學長姐經驗或實驗室生活時使用",
+      "keywords": ["實驗室", "郭景明", "台科大", "介紹", "研究", "專題", "影像處理", "GPU", "加入", "面試", "尾牙", "座位", "指導", "學長", "教授", "推甄"]
+    },
+    {
+      "id": "project_demo",
+      "name": "專題成果展示",
+      "type": "video",
+      "src": "/backgrounds/project_demo.mp4",
+      "fallbackGradient": "linear-gradient(135deg, #17153b 0%, #2e236c 50%, #0f172a 100%)",
+      "description": "特別提到要看額外的專題成果展示影片或模型架構細節時使用",
+      "keywords": ["成果展示", "Demo影片", "示範影片"]
+    }
+  ]
+}

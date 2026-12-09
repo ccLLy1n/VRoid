@@ -1,0 +1,35 @@
+# Python & Virtual Environments
+__pycache__/
+*.py[cod]
+.venv/
+.venv_tts/
+
+# Node / Vite Frontend
+web/node_modules/
+web/dist/
+
+# Local Secrets & Environment Overrides
+.env
+
+# Generated RAG Vector Indexes & Temp Downloads
+data/
+
+# Heavy External Runtimes, Model Weights & Large Media Assets
+GPT-SoVITS/
+avatar_voice_epoch8/
+tools/
+*.pth
+*.ckpt
+*.onnx
+*.bin
+*.zip
+*.wav
+*.mp3
+*.vrm
+*.mp4
+*.webm
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
