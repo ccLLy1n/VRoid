@@ -1,0 +1,55 @@
+[
+  {
+    "title": "文件分析",
+    "source": "https://sites.google.com/site/mspeentust/shi-yan-shi-jian-jie/文件分析document-analysis",
+    "keywords": [
+      "文件分析",
+      "表格",
+      "發票文字"
+    ],
+    "src": "https://www.youtube.com/embed/u8u4wRfebmo",
+    "kind": "embed",
+    "showCard": false
+  },
+  {
+    "title": "機械手臂動態避障",
+    "source": "https://sites.google.com/site/mspeentust/shi-yan-shi-jian-jie/基於ros2與3d視覺之機械手臂動態避障系統",
+    "keywords": [
+      "機械手臂",
+      "動態避障",
+      "ROS2"
+    ],
+    "src": "/exhibits/arm.webp",
+    "kind": "image"
+  },
+  {
+    "title": "手勢辨識",
+    "source": "https://sites.google.com/site/mspeentust/shi-yan-shi-jian-jie/shou-shi-bian-shi",
+    "keywords": [
+      "手勢辨識",
+      "手勢識別"
+    ],
+    "src": "/exhibits/gesture.webp",
+    "kind": "image"
+  },
+  {
+    "title": "車牌辨識",
+    "source": "https://sites.google.com/site/mspeentust/shi-yan-shi-jian-jie/che-pai-bian-shi",
+    "keywords": [
+      "車牌"
+    ],
+    "src": "/exhibits/plate.webp",
+    "kind": "image"
+  },
+  {
+    "title": "手術導航與病灶偵測",
+    "source": "https://sites.google.com/site/mspeentust/shi-yan-shi-jian-jie/手術導航與病灶偵測系統",
+    "keywords": [
+      "手術導航",
+      "手術器械",
+      "病灶偵測"
+    ],
+    "src": "/exhibits/surgery.webp",
+    "kind": "image"
+  }
+]

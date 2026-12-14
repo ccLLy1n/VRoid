@@ -1,3 +1,4 @@
+import { labStudio } from './labStudio.js';
 export class SceneManager {
   constructor(stageEl, { onSceneChange } = {}) {
     this.stageEl = stageEl;
@@ -98,7 +99,9 @@ export class SceneManager {
       nextLayer.appendChild(badge);
     };
 
-    if (scene.type === 'video' && scene.src) {
+    if (scene.type === 'gradient') {
+      nextLayer.appendChild(labStudio());
+    } else if (scene.type === 'video' && scene.src) {
       const video = document.createElement('video');
       video.className = 'bg-media';
       video.src = scene.src;

@@ -186,6 +186,7 @@ export async function streamChat({
     throw new Error(`Gateway HTTP ${response.status}: ${errText.slice(0, 200)}`);
   }
 
+  let completed = false;
   let fullVisibleText = '';
   let detectedScene = null;
   let firstEmotionEmitted = false;
@@ -229,7 +230,8 @@ export async function streamChat({
       const line = rawLine.trim();
       if (!line.startsWith('data:')) continue;
       const dataStr = line.slice(5).trim();
-      if (!dataStr || dataStr === '[DONE]') continue;
+      if (dataStr === '[DONE]') completed = true;
+      if (!dataStr || completed) continue;
 
       try {
         const parsed = JSON.parse(dataStr);
@@ -246,11 +248,32 @@ export async function streamChat({
   tagParser.flush();
   splitter.flush();
 
-  return { text: fullVisibleText.trim(), scene: detectedScene };
+  return { text: fullVisibleText.trim(), scene: detectedScene, completed };
 }
 
 export async function reloadRagKnowledge() {
   const res = await fetch(`${GATEWAY_BASE}/rag/ingest`, { method: 'POST' });
   if (!res.ok) throw new Error(`RAG ingest HTTP ${res.status}`);
   return res.json();
+}
+
+export async function getCareReply(action, bond, signal, annoyed = false) {
+  const response = await fetch(GATEWAY_BASE + '/v1/chat/completions', {
+    method: 'POST', signal,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'airi-local-vlm', stream: false, max_tokens: 100,
+      response_format: { type: 'json_object' },
+      messages: [
+        { role: 'system', content: `你是台灣實驗室的導覽學姊。你與玩家的關係為 Lv. ${bond.level}「${bond.name}」。互動語氣：${bond.tone} 在此階段內，等級越高越熟悉。根據這次動作，選擇符合熟悉程度的表情，自然回一句繁體中文短句（20字內）。不要報出等級、編造共同經歷或加旁白。只輸出 JSON，text 是台詞， emotion 選 ${annoyed ? 'angry。你被連續摸頭太多次，現在生氣了，依熟悉程度請對方停手' : 'happy、relaxed、surprised 或 neutral'}。` },
+        { role: 'user', content: annoyed ? '我在一分鐘內已經摸了你的頭超過五次。' : action === 'feed' ? '我剛餵了你一顆草莓。' : '我剛輕輕摸了摸你的頭。' },
+      ],
+    }),
+  });
+  if (!response.ok) throw new Error('互動回應 HTTP ' + response.status);
+  const data = await response.json();
+  const reply = JSON.parse(data.choices[0].message.content);
+  if (typeof reply.text !== 'string' || !reply.text.trim()) throw new Error('互動台詞為空');
+  return { text: reply.text.trim().slice(0, 60),
+    emotion: annoyed ? 'angry' : ['happy', 'surprised', 'relaxed', 'neutral'].includes(reply.emotion) ? reply.emotion : bond.emotion };
 }

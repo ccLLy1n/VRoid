@@ -38,7 +38,7 @@ export class TTSQueue {
       this.timeData = new Uint8Array(this.analyser.fftSize);
       this.freqData = new Uint8Array(this.analyser.frequencyBinCount);
     }
-    if (this.audioCtx.state === 'suspended') {
+    if (!this.hold && this.audioCtx.state === 'suspended') {
       this.audioCtx.resume().catch(() => {});
     }
   }
@@ -49,18 +49,40 @@ export class TTSQueue {
 
     this._ensureAudioContext();
     const token = this.sessionToken;
+    this.queue.push({ text, emotion, token, voice: this.getVoice() });
+    if (!this.isPlaying) return this._drain();
+  }
+
+  pause() {
+    if (this.hold) return;
+    this.hold = new Promise(resolve => { this.release = resolve; });
+    if (this.audioCtx) this.audioCtx.suspend().catch(() => {});
+    this.onLipSync({ volume: 0, brightness: 0.5 });
+  }
+
+  resume() {
+    if (!this.hold) return;
+    this.hold = null;
+    this.release();
+    if (this.currentSource && this.playingItem) {
+      this.onSentenceStart(this.playingItem.emotion, this.playingItem.text);
+      this.onSpeakingChange(true);
+    }
+    if (this.audioCtx) this.audioCtx.resume().catch(() => {});
+  }
+
+  _synthesize(text, emotion, voice) {
     const controller = new AbortController();
     this.activeControllers.add(controller);
 
-    // Start synthesizing immediately so next sentence is prefetched while current plays
-    const audioPromise = fetch(this.ttsEndpoint, {
+    return fetch(this.ttsEndpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       signal: controller.signal,
       body: JSON.stringify({
         model: 'gpt-sovits-v2proplus',
         input: text,
-        voice: this.getVoice(),
+        voice,
         response_format: 'wav',
         speed: 1.0,
         emotion: emotion || 'neutral',
@@ -77,10 +99,6 @@ export class TTSQueue {
         this.activeControllers.delete(controller);
       });
 
-    this.queue.push({ text, emotion: emotion || 'neutral', token, audioPromise });
-    if (!this.isPlaying) {
-      this._drain();
-    }
   }
 
   async _drain() {
@@ -89,27 +107,37 @@ export class TTSQueue {
     this.onSpeakingChange(true);
     this._startLipSyncLoop();
 
-    while (this.queue.length > 0) {
+    const generation = this.sessionToken;
+    while (generation === this.sessionToken && this.queue.length > 0) {
+      if (this.hold) await this.hold;
+      if (generation !== this.sessionToken) return;
       const item = this.queue.shift();
       if (item.token !== this.sessionToken) continue;
 
       try {
-        const arrayBuf = await item.audioPromise;
+        const arrayBuf = await this._synthesize(item.text, item.emotion, item.voice);
         if (item.token !== this.sessionToken) continue;
 
         this._ensureAudioContext();
         const audioBuffer = await this.audioCtx.decodeAudioData(arrayBuf.slice(0));
         if (item.token !== this.sessionToken) continue;
 
+        while (this.hold && item.token === this.sessionToken) await this.hold;
+        if (item.token !== this.sessionToken) return;
+        this._ensureAudioContext();
+        this.playingItem = item;
+        this.onSpeakingChange(true);
         this.onSentenceStart(item.emotion, item.text);
         await this._playBuffer(audioBuffer, item.token);
       } catch (err) {
-        if (err?.name !== 'AbortError') {
+        if (generation === this.sessionToken && err?.name !== 'AbortError') {
           this.onError(err);
         }
       }
     }
 
+    if (generation !== this.sessionToken) return;
+    this.playingItem = null;
     this.isPlaying = false;
     this._stopLipSyncLoop();
     this.onLipSync({ volume: 0, brightness: 0.5 });
@@ -139,6 +167,7 @@ export class TTSQueue {
   _startLipSyncLoop() {
     if (this._rafId !== null) return;
     const tick = () => {
+      if (this.hold) { this._rafId = requestAnimationFrame(tick); return; }
       if (!this.isPlaying || !this.analyser) {
         this._rafId = null;
         return;
@@ -175,6 +204,9 @@ export class TTSQueue {
 
   stop() {
     this.sessionToken += 1;
+    this.hold = null;
+    this.release?.();
+    this.playingItem = null;
     this.queue = [];
     for (const ctrl of this.activeControllers) {
       ctrl.abort();

@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>VFINAL — 地端 3D 虛擬人導覽舞台</title>
+    <title>影像研究室 · 互動導覽</title>
     <link rel="stylesheet" href="/src/styles.css" />
   </head>
   <body>
@@ -31,20 +31,38 @@
 
     <!-- Top HUD: Subtle Scene Pill + Minimal Utility Controls -->
     <header class="top-hud">
+      <div class="game-brand"><span class="brand-mark" aria-hidden="true">⌗</span><h1>影像研究室</h1></div>
       <div class="scene-pill" title="AI 會依對話主題自動切換背景">
         <span class="scene-dot"></span>
-        <span id="scene-label">場景：預設主舞台</span>
+        <span id="scene-label">場景：實驗室接待區</span>
       </div>
 
       <div class="hud-actions">
+        <button id="btn-tour-video" class="icon-btn" type="button" aria-controls="tour-player" aria-expanded="false">環境導覽</button>
         <button id="btn-history" class="icon-btn" type="button" title="展開／收合對話紀錄">
-          紀錄
+          對話紀錄
         </button>
         <button id="btn-settings" class="icon-btn" type="button" title="設定與模型載入">
           設定
         </button>
       </div>
     </header>
+
+    <details class="growth-card" open>
+      <summary><span>夥伴檔案</span> <strong id="growth-level">Lv. 1</strong></summary>
+      <div class="growth-body">
+        <div class="bond-heading"><h2 id="bond-title">初次相識</h2><span class="bond-stars" aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>
+        <span id="growth-points">0 / 100 XP</span>
+        <progress id="growth-progress" max="100" value="0" aria-label="本級經驗值"></progress>
+        <small id="bond-next"></small>
+        <div class="growth-food-row">
+          <span id="growth-food" title="拖到角色嘴邊餵食" aria-label="可拖曳的草莓">🍓</span>
+          <span><b>草莓</b><small>拖到嘴邊 · +5 XP</small></span>
+        </div>
+        <small>在頭上來回摸 +3 XP</small>
+        <small id="growth-feedback" role="status">實驗室問答 +10 XP</small>
+      </div>
+    </details>
 
     <!-- Minimal Settings Popover -->
     <aside id="settings-popover" class="settings-popover hidden" aria-label="舞台設定">
@@ -97,19 +115,32 @@
 
     <!-- Layer 3: Fixed Bottom User Input Box -->
     <section id="user-dock" class="user-dock" aria-label="使用者對話輸入框">
+      <nav id="exhibit-tray" aria-label="相關研究展示卡"></nav>
+      <details id="quick-guide">
+        <summary>研究導覽 <output aria-label="已探索站數">0 / 4</output></summary>
+        <div class="guide-sheet">
+          <h2>選一站，跟學姊探索</h2>
+          <div class="guide-grid"></div>
+          <a href="https://sites.google.com/site/mspeentust/shi-yan-shi-jian-jie" target="_blank" rel="noopener noreferrer">實驗室官網 ↗</a>
+        </div>
+      </details>
       <form id="chat-form" class="chat-form">
         <input
           id="chat-input"
           class="chat-input"
           type="text"
           autocomplete="off"
-          placeholder="輸入你想問的問題（例如：請介紹一下實驗室...）"
+          aria-label="對話訊息" placeholder="想跟學姊聊些什麼？"
         />
         <button id="btn-send" class="btn-send" type="submit">送出</button>
         <button id="btn-stop" class="btn-stop hidden" type="button">停止</button>
       </form>
     </section>
 
+    <aside id="tour-player" hidden aria-label="研究展示螢幕">
+      <header><strong></strong><a target="_blank" rel="noopener noreferrer">官網展示 ↗</a><button type="button" class="btn-chip" aria-label="關閉展示">關閉</button></header>
+      <div class="screen-content"></div>
+    </aside>
     <input id="vrm-file-input" type="file" accept=".vrm" class="hidden" />
     <script type="module" src="/src/main.js"></script>
   </body>

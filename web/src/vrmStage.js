@@ -160,6 +160,8 @@ export class VRMStage {
 
     this._applyRelaxedPose();
     vrm.update(0);
+    this.scene.updateMatrixWorld(true);
+    this.mouthAnchor = this._findMouthAnchor();
     this._frameModel();
     this.onModelLoaded(label);
   }
@@ -212,6 +214,79 @@ export class VRMStage {
     this.defaultCameraPos.set(headPos.x, targetY + 0.04, headPos.z + dist);
 
     this.resetCamera();
+  }
+
+  _findMouthAnchor() {
+    const head = this.vrm.humanoid?.getRawBoneNode('head');
+    const expression = this.vrm.expressionManager?.getExpression('aa');
+    if (!head || !expression) return null;
+    const points = [];
+    const mouthPoints = [];
+    for (const bind of expression.binds) {
+      for (const mesh of bind.primitives || []) {
+        const geometry = mesh.geometry;
+        const morph = geometry.morphAttributes.position?.[bind.index];
+        if (!morph) continue;
+        const isMouth = /mouth|lip/i.test(mesh.material?.name || '');
+        const indices = geometry.index ? new Set(geometry.index.array) : null;
+        const visit = index => {
+          const delta = new THREE.Vector3().fromBufferAttribute(morph, index);
+          if (!geometry.morphTargetsRelative) {
+            delta.sub(new THREE.Vector3().fromBufferAttribute(geometry.attributes.position, index));
+          }
+          if (delta.lengthSq() < 1e-10) return;
+          const world = mesh.localToWorld(mesh.getVertexPosition(index, new THREE.Vector3()));
+          (isMouth ? mouthPoints : points).push(world);
+        };
+        if (indices) indices.forEach(visit);
+        else for (let i = 0; i < morph.count; i++) visit(i);
+      }
+    }
+    // At initial load the avatar faces +Z. Use the front of the closed mouth,
+    // excluding teeth/tongue vertices deeper inside the head.
+    const candidates = mouthPoints.length ? mouthPoints : points;
+    if (!candidates.length) return null;
+    candidates.sort((a, b) => b.z - a.z);
+    const front = candidates.slice(0, Math.max(1, Math.ceil(candidates.length * 0.25)));
+    const center = new THREE.Vector3();
+    for (const point of front) center.add(point);
+    return head.worldToLocal(center.divideScalar(front.length));
+  }
+
+  getCareTargets() {
+    const rig = this.vrm?.humanoid;
+    const position = key => rig?.getRawBoneNode(key)?.getWorldPosition(new THREE.Vector3());
+    const head = position('head');
+    const hips = position('hips');
+    if (!head || !hips) return null;
+    const size = head.distanceTo(hips) * 0.13;
+    const left = position('leftEye');
+    const right = position('rightEye');
+    const up = new THREE.Vector3(0, 1, 0);
+    const forward = new THREE.Vector3(0, 0, 1);
+    const rotation = rig.getNormalizedBoneNode('head')?.getWorldQuaternion(new THREE.Quaternion());
+    if (rotation) { up.applyQuaternion(rotation); forward.applyQuaternion(rotation); }
+    const eyes = left && right ? left.lerp(right, 0.5)
+      : head.clone().addScaledVector(up, size * 0.8).addScaledVector(forward, size * 0.65);
+    const rect = this.canvas.getBoundingClientRect();
+    const screen = point => {
+      const projected = point.clone().project(this.camera);
+      return { x: rect.left + (1 + projected.x) * rect.width / 2,
+        y: rect.top + (1 - projected.y) * rect.height / 2 };
+    };
+    const region = (point, width, height) => {
+      const center = screen(point);
+      const edge = screen(point.clone().addScaledVector(new THREE.Vector3(1, 0, 0)
+        .applyQuaternion(this.camera.quaternion), size));
+      const pixels = Math.abs(edge.x - center.x);
+      return { ...center, rx: pixels * width, ry: pixels * height };
+    };
+    return {
+      head: region(eyes.clone().addScaledVector(up, size * 0.72), 1.08, 0.83),
+      mouth: region(this.mouthAnchor ? rig.getRawBoneNode('head').localToWorld(this.mouthAnchor.clone()) : eyes.clone().addScaledVector(up, -size * 0.49)
+        .addScaledVector(forward, size * 0.23), 0.53, 0.38),
+      faceVisible: forward.dot(this.camera.position.clone().sub(head).normalize()) > -0.1,
+    };
   }
 
   resetCamera() {
